@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture; // Importado para el envío asíncrono
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,9 @@ public class PagoService {
     private final CarritoItemRepository carritoItemRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
+
+    // Inyectamos nuestro nuevo servicio de correos
+    private final EmailService emailService;
 
     private static final String TARJETA_RECHAZADA = "4000000000000002";
 
@@ -109,11 +113,24 @@ public class PagoService {
 
         // ─── Pago aprobado ───
         pago.setEstado(Pago.EstadoPago.APROBADO);
-        pago.setCodigoAutorizacion(UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        String codigoAuth = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        pago.setCodigoAutorizacion(codigoAuth);
         pedido.setEstado(Pedido.EstadoPedido.CONFIRMADO);
-        pedidoRepository.save(pedido);
+
+        Pedido pedidoGuardado = pedidoRepository.save(pedido);
         pagoRepository.save(pago);
         carritoItemRepository.deleteByUsuario(usuario);
+
+        // ─── ENVIAR CORREO ASÍNCRONAMENTE ───
+        // Lo disparamos en otro hilo para que el return sea inmediato y el cliente no
+        // espere
+        CompletableFuture.runAsync(() -> {
+            emailService.enviarCorreoConfirmacion(
+                    pedidoGuardado,
+                    usuario.getEmail(),
+                    usuario.getNombre(),
+                    codigoAuth);
+        });
 
         return PagoResponse.fromPago(pago, "¡Pago aprobado! Tu pedido está confirmado.");
     }
