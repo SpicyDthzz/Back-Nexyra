@@ -83,4 +83,51 @@ public class ProductoService {
                 .map(ProductoResponse::fromProducto)
                 .collect(Collectors.toList());
     }
+
+    // 1. Modifica el método CREATE
+    public ProductoResponse createProducto(ProductoRequest request, String urlImagen) {
+        Producto producto = new Producto();
+        producto.setNombre(request.getNombre());
+        producto.setDescripcion(request.getDescripcion());
+        producto.setPrecio(request.getPrecio());
+        producto.setStock(request.getStock());
+        producto.setCategoria(request.getCategoria());
+        producto.setImagen(urlImagen); // <--- Guardamos la URL de Cloudinary
+        producto.setActivo(true);
+
+        return convertToResponse(productoRepository.save(producto));
+    }
+
+    // 2. Modifica el método UPDATE
+    public ProductoResponse updateProducto(Long id, ProductoRequest request, String urlImagen) {
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+
+        producto.setNombre(request.getNombre());
+        producto.setDescripcion(request.getDescripcion());
+        producto.setPrecio(request.getPrecio());
+        producto.setStock(request.getStock());
+        producto.setCategoria(request.getCategoria());
+
+        // Solo actualizamos la imagen si Cloudinary nos devolvió una nueva URL
+        if (urlImagen != null) {
+            producto.setImagen(urlImagen);
+        }
+
+        return convertToResponse(productoRepository.save(producto));
+    }
+
+    // 3. Agrega este método al final (EL MAPPER que faltaba)
+    private ProductoResponse convertToResponse(Producto producto) {
+        ProductoResponse response = new ProductoResponse();
+        response.setId(producto.getId());
+        response.setNombre(producto.getNombre());
+        response.setDescripcion(producto.getDescripcion());
+        response.setPrecio(producto.getPrecio());
+        response.setStock(producto.getStock());
+        response.setCategoria(producto.getCategoria());
+        response.setImagen(producto.getImagen());
+        response.setActivo(producto.isActivo());
+        return response;
+    }
 }

@@ -2,13 +2,17 @@ package back_spicytechzz.backend.controller;
 
 import back_spicytechzz.backend.dto.ProductoRequest;
 import back_spicytechzz.backend.dto.ProductoResponse;
+import back_spicytechzz.backend.service.CloudinaryService;
 import back_spicytechzz.backend.service.ProductoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -17,6 +21,7 @@ import java.util.List;
 public class ProductoController {
 
     private final ProductoService productoService;
+    private final CloudinaryService cloudinaryService;
 
     // ─── Públicos ───
     @GetMapping
@@ -41,18 +46,39 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.getTodosLosProductos());
     }
 
-    @PostMapping("/admin")
+    /**
+     * Crear producto con imagen en Cloudinary
+     */
+    @PostMapping(value = "/admin", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody ProductoRequest request) {
-        return ResponseEntity.ok(productoService.createProducto(request));
+    public ResponseEntity<ProductoResponse> crear(
+            @RequestPart("producto") @Valid ProductoRequest request,
+            @RequestPart(value = "imagen", required = false) MultipartFile imagen) throws IOException {
+
+        // 1. Subir a Cloudinary (si hay imagen)
+        String urlImagen = cloudinaryService.uploadImage(imagen);
+
+        // 2. Crear producto pasando la URL obtenida
+        return ResponseEntity.ok(productoService.createProducto(request, urlImagen));
     }
 
-    @PutMapping("/admin/{id}")
+    /**
+     * Actualizar producto e imagen
+     */
+    @PutMapping(value = "/admin/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductoResponse> actualizar(
             @PathVariable Long id,
-            @Valid @RequestBody ProductoRequest request) {
-        return ResponseEntity.ok(productoService.updateProducto(id, request));
+            @RequestPart("producto") @Valid ProductoRequest request,
+            @RequestPart(value = "imagen", required = false) MultipartFile imagen) throws IOException {
+
+        String urlImagen = null;
+        // Solo subimos si el usuario mandó una foto nueva
+        if (imagen != null && !imagen.isEmpty()) {
+            urlImagen = cloudinaryService.uploadImage(imagen);
+        }
+
+        return ResponseEntity.ok(productoService.updateProducto(id, request, urlImagen));
     }
 
     @PatchMapping("/admin/{id}/toggle")
