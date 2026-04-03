@@ -1,81 +1,90 @@
 package back_spicytechzz.backend.service;
 
 import back_spicytechzz.backend.model.Pedido;
-import back_spicytechzz.backend.model.PedidoItem; // Ahora sí lo usamos
-import com.resend.Resend;
-import com.resend.services.emails.model.*;
+import back_spicytechzz.backend.model.PedidoItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+// IMPORTS CORREGIDOS PARA BREVO v7.0.0
+import sibModel.*;
+import sendinblue.ApiClient;
+import sendinblue.Configuration;
+import sendinblue.auth.ApiKeyAuth;
+import sibApi.TransactionalEmailsApi; // <--- Cambió de 'api' a 'sibApi'
+
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 @Service
 public class EmailService {
 
-    private final String resendApiKey;
+    private final String brevoApiKey;
 
-    public EmailService(@Value("${RESEND_API_KEY}") String resendApiKey) {
-        this.resendApiKey = resendApiKey;
+    public EmailService(@Value("${BREVO_API_KEY}") String brevoApiKey) {
+        this.brevoApiKey = brevoApiKey;
     }
 
     public void enviarCorreoConfirmacion(Pedido pedido, String emailDestino, String nombreDestino,
             String codigoAutorizacion) {
-        Resend resend = new Resend(resendApiKey);
+        configurarCliente();
+        TransactionalEmailsApi apiInstance = new TransactionalEmailsApi();
         NumberFormat formatoChile = NumberFormat.getInstance(new Locale("es", "CL"));
 
         StringBuilder htmlBody = new StringBuilder();
         htmlBody.append("<div style='font-family: Arial, sans-serif; color: #333;'>");
         htmlBody.append("<h2 style='color: #7c3aed;'>¡Hola, ").append(nombreDestino).append("!</h2>");
         htmlBody.append("<p>Tu pedido <strong>#").append(pedido.getId()).append("</strong> está confirmado.</p>");
-        htmlBody.append("<p><strong>Autorización:</strong> ").append(codigoAutorizacion).append("</p>");
-
-        htmlBody.append("<h3 style='border-bottom: 2px solid #7c3aed;'>Resumen de compra</h3><ul>");
+        htmlBody.append("<ul>");
         for (PedidoItem item : pedido.getItems()) {
-            htmlBody.append("<li>")
-                    .append(item.getCantidad()).append("x ")
-                    .append(item.getProducto().getNombre())
-                    .append(" - $").append(formatoChile.format(item.getSubtotal()))
-                    .append("</li>");
+            htmlBody.append("<li>").append(item.getCantidad()).append("x ")
+                    .append(item.getProducto().getNombre()).append("</li>");
         }
         htmlBody.append("</ul>");
         htmlBody.append("<h3>Total: $").append(formatoChile.format(pedido.getTotal())).append("</h3>");
         htmlBody.append("</div>");
 
-        CreateEmailOptions options = CreateEmailOptions.builder()
-                .from("onboarding@resend.dev")
-                .to(emailDestino)
-                .subject("¡Pedido Confirmado! - SpicyTechzz")
-                .html(htmlBody.toString())
-                .build();
-
-        try {
-            resend.emails().send(options);
-            System.out.println("Correo enviado con éxito.");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        enviar(emailDestino, nombreDestino, "¡Pedido Confirmado! - SpicyTechzz", htmlBody.toString(), apiInstance);
     }
 
     public void enviarCorreoRecuperacion(String emailDestino, String nuevaPassword) {
-        Resend resend = new Resend(resendApiKey);
+        configurarCliente();
+        TransactionalEmailsApi apiInstance = new TransactionalEmailsApi();
 
-        String html = "<div style='font-family: Arial, sans-serif;'>" +
-                "<h2 style='color: #7c3aed;'>Recuperación de contraseña</h2>" +
-                "<p>Tu nueva clave temporal es: <strong style='font-size: 1.2rem;'>" + nuevaPassword + "</strong></p>" +
+        String html = "<div style='font-family: Arial;'>" +
+                "<h2>Recuperación de contraseña</h2>" +
+                "<p>Tu nueva clave es: <strong>" + nuevaPassword + "</strong></p>" +
                 "</div>";
 
-        CreateEmailOptions options = CreateEmailOptions.builder()
-                .from("onboarding@resend.dev")
-                .to(emailDestino)
-                .subject("Recuperación de contraseña - SpicyTechzz")
-                .html(html)
-                .build();
+        enviar(emailDestino, "Usuario SpicyTechzz", "Recuperación de contraseña", html, apiInstance);
+    }
+
+    private void configurarCliente() {
+        ApiClient defaultClient = Configuration.getDefaultApiClient();
+        ApiKeyAuth apiKey = (ApiKeyAuth) defaultClient.getAuthentication("api-key");
+        apiKey.setApiKey(brevoApiKey);
+    }
+
+    private void enviar(String toEmail, String toName, String subject, String htmlContent, TransactionalEmailsApi api) {
+        SendSmtpEmail sendSmtpEmail = new SendSmtpEmail();
+
+        // REMITENTE: spicytechzz@gmail.com (Asegúrate de haberlo validado en Brevo)
+        sendSmtpEmail.setSender(new SendSmtpEmailSender().name("SpicyTechzz").email("spicytechzz@gmail.com"));
+
+        // DESTINATARIO
+        List<SendSmtpEmailTo> toList = new ArrayList<>();
+        toList.add(new SendSmtpEmailTo().email(toEmail).name(toName));
+        sendSmtpEmail.setTo(toList);
+
+        sendSmtpEmail.setSubject(subject);
+        sendSmtpEmail.setHtmlContent(htmlContent);
 
         try {
-            resend.emails().send(options);
+            api.sendTransacEmail(sendSmtpEmail);
+            System.out.println("Correo enviado exitosamente vía Brevo.");
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Error al enviar con Brevo: " + e.getMessage());
         }
     }
 }
