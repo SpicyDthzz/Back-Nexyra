@@ -45,7 +45,7 @@ public class EmailService {
         CreateEmailOptions options = CreateEmailOptions.builder()
                 .from("onboarding@resend.dev")
                 .to(emailDestino)
-                .subject("¡Pedido Confirmado! - SpicyTechzz 🌶️💻")
+                .subject("¡Pedido Confirmado! - SpicyTechzz")
                 .html(htmlBody.toString())
                 .build();
 
