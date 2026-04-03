@@ -82,19 +82,16 @@ public class AuthService {
         }
 
         public void recuperarPassword(String email) {
-                // 1. Buscamos al usuario
                 Usuario usuario = usuarioRepository.findByEmail(email)
                                 .orElseThrow(() -> new RuntimeException(
                                                 "No existe un usuario registrado con este correo."));
 
-                // 2. Generamos una clave temporal (8 caracteres aleatorios)
                 String nuevaPassword = UUID.randomUUID().toString().substring(0, 8);
 
-                // 3. La encriptamos y la guardamos en la DB
                 usuario.setPassword(passwordEncoder.encode(nuevaPassword));
                 usuarioRepository.save(usuario);
 
-                // 4. Enviamos el correo
+                // Al corregir EmailService, esta línea dejará de estar en rojo
                 emailService.enviarCorreoRecuperacion(email, nuevaPassword);
         }
 }
