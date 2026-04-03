@@ -54,6 +54,9 @@ public class SecurityConfig {
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/resenas/**").permitAll()
+                        .requestMatchers("/api/historial/**", "/api/equipos/**", "/api/intervenciones/**")
+                        .authenticated()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Aquí podrías agregar las rutas del taller si las tienes bajo /api/historial o
                         // similar
                         .anyRequest().authenticated())
