@@ -18,7 +18,7 @@ public class EmailService {
 
     private final String brevoApiKey;
 
-    public EmailService(@Value("${BREVO_API_KEY}") String brevoApiKey) {
+    public EmailService(@Value("${app.brevo.key}") String brevoApiKey) {
         this.brevoApiKey = brevoApiKey;
     }
 
