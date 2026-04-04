@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import sibModel.*;
 import sendinblue.ApiClient;
-import sendinblue.Configuration;
 import sendinblue.auth.ApiKeyAuth;
 import sibApi.TransactionalEmailsApi;
 import java.text.NumberFormat;
@@ -23,33 +22,54 @@ public class EmailService {
         this.brevoApiKey = brevoApiKey;
     }
 
+    // MÉTODO CORREGIDO: Crea el cliente manualmente para evitar el error Null
     private TransactionalEmailsApi getApi() {
-        ApiClient defaultClient = Configuration.getDefaultApiClient();
-        ApiKeyAuth apiKey = (ApiKeyAuth) defaultClient.getAuthentication("api-key");
-        apiKey.setApiKey(brevoApiKey);
-        return new TransactionalEmailsApi();
+        ApiClient client = new ApiClient();
+        ApiKeyAuth apiKeyAuth = (ApiKeyAuth) client.getAuthentication("api-key");
+        apiKeyAuth.setApiKey(brevoApiKey);
+        return new TransactionalEmailsApi(client); // Le pasamos el cliente configurado
     }
 
     public void enviarCorreoConfirmacion(Pedido pedido, String emailDestino, String nombreDestino,
             String codigoAutorizacion) {
         try {
             TransactionalEmailsApi apiInstance = getApi();
-            // ... (resto de tu lógica de HTML igual)
-            enviar(emailDestino, nombreDestino, "Pedido Confirmado", "Cuerpo HTML", apiInstance);
+            NumberFormat formatoChile = NumberFormat.getInstance(new Locale("es", "CL"));
+
+            StringBuilder htmlBody = new StringBuilder();
+            htmlBody.append("<div style='font-family: Arial, sans-serif;'>");
+            htmlBody.append("<h2>¡Hola, ").append(nombreDestino).append("!</h2>");
+            htmlBody.append("<p>Tu pedido <strong>#").append(pedido.getId()).append("</strong> ha sido recibido.</p>");
+            htmlBody.append("<ul>");
+            for (PedidoItem item : pedido.getItems()) {
+                htmlBody.append("<li>").append(item.getCantidad()).append("x ")
+                        .append(item.getProducto().getNombre()).append("</li>");
+            }
+            htmlBody.append("</ul>");
+            htmlBody.append("<h3>Total: $").append(formatoChile.format(pedido.getTotal())).append("</h3>");
+            htmlBody.append("</div>");
+
+            enviar(emailDestino, nombreDestino, "Confirmación de Pedido - SpicyTechzz", htmlBody.toString(),
+                    apiInstance);
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("Error al enviar confirmación: " + e.getMessage());
         }
     }
 
     public void enviarCorreoRecuperacion(String emailDestino, String nuevaPassword) {
-        System.out.println("DEBUG: Intentando enviar correo a " + emailDestino);
+        System.out.println("DEBUG: Iniciando envío a " + emailDestino);
         try {
             TransactionalEmailsApi apiInstance = getApi();
-            String html = "<h2>Tu nueva clave es: " + nuevaPassword + "</h2>";
-            enviar(emailDestino, "Usuario", "Recuperación de contraseña", html, apiInstance);
-            System.out.println("DEBUG: Correo enviado a Brevo con éxito");
+            String html = "<div style='font-family: Arial;'> " +
+                    "<h2>Recuperación de contraseña</h2>" +
+                    "<p>Has solicitado una nueva clave para tu cuenta en SpicyTechzz.</p>" +
+                    "<p>Tu nueva contraseña temporal es: <strong>" + nuevaPassword + "</strong></p>" +
+                    "<p>Por seguridad, cámbiala apenas inicies sesión.</p></div>";
+
+            enviar(emailDestino, "Usuario SpicyTechzz", "Nueva Contraseña Temporal", html, apiInstance);
+            System.out.println("¡EXITO!: Correo de recuperación enviado a Brevo");
         } catch (Exception e) {
-            System.err.println("DEBUG ERROR: " + e.getMessage());
+            System.err.println("DEBUG ERROR en EmailService: " + e.getMessage());
         }
     }
 
