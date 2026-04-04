@@ -33,11 +33,10 @@ public class AuthController {
     @PostMapping("/recuperar-password")
     public ResponseEntity<?> recuperarPassword(@RequestBody Map<String, String> request) {
         String email = request.get("email");
-        try {
-            authService.recuperarPassword(email);
-            return ResponseEntity.ok(Map.of("message", "Se ha enviado una nueva contraseña a tu correo."));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        if (email == null || email.isEmpty()) {
+            return ResponseEntity.badRequest().body("El email es obligatorio");
         }
+        authService.recuperarPassword(email);
+        return ResponseEntity.ok("Si el correo existe, se ha enviado una nueva clave.");
     }
 }
