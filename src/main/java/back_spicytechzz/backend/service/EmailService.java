@@ -22,17 +22,15 @@ public class EmailService {
         this.brevoApiKey = brevoApiKey;
     }
 
-    // MÉTODO CORREGIDO: Crea el cliente manualmente para evitar el error Null
     private TransactionalEmailsApi getApi() {
-        // 1. CREAMOS un cliente nuevo manual (esto evita que sea 'null')
+        // 1. Creamos un cliente nuevo manual
         ApiClient client = new ApiClient();
 
-        // 2. Configuramos la llave directamente en ese cliente
+        // 2. Configuramos la llave directamente
         ApiKeyAuth apiKeyAuth = (ApiKeyAuth) client.getAuthentication("api-key");
         apiKeyAuth.setApiKey(brevoApiKey);
 
-        // 3. ¡VITAL!: Le pasamos el 'client' a la API.
-        // Si no le pasas 'client', la API no sabe cuál es tu llave.
+        // 3. Pasamos el 'client' configurado
         return new TransactionalEmailsApi(client);
     }
 
@@ -63,7 +61,13 @@ public class EmailService {
     }
 
     public void enviarCorreoRecuperacion(String emailDestino, String nuevaPassword) {
+        // --- DIAGNÓSTICO: Esto nos dirá si la variable BREVO_API_KEY está llegando al
+        // servidor ---
+        String estadoLlave = (brevoApiKey == null || brevoApiKey.isEmpty()) ? "VACÍA"
+                : brevoApiKey.substring(0, 4) + "...";
         System.out.println("DEBUG: Iniciando envío a " + emailDestino);
+        System.out.println("DEBUG: Estado de la API Key: " + estadoLlave);
+
         try {
             TransactionalEmailsApi apiInstance = getApi();
             String html = "<div style='font-family: Arial;'> " +
@@ -75,6 +79,7 @@ public class EmailService {
             enviar(emailDestino, "Usuario SpicyTechzz", "Nueva Contraseña Temporal", html, apiInstance);
             System.out.println("¡EXITO!: Correo de recuperación enviado a Brevo");
         } catch (Exception e) {
+            // Si sale 'Unauthorized', es porque Brevo rechaza la llave
             System.err.println("DEBUG ERROR en EmailService: " + e.getMessage());
         }
     }

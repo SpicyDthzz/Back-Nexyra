@@ -49,16 +49,16 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // 1. Permite la ruta de recuperación de forma EXPLÍCITA y PRIORITARIA
+                        .requestMatchers(HttpMethod.POST, "/api/auth/recuperar-password").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/productos", "/api/productos/{id}", "/api/productos/buscar").permitAll()
+                        .requestMatchers("/api/productos/**").permitAll() // Simplificado para cubrir todos los
+                                                                          // productos
                         .requestMatchers("/uploads/**").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/resenas/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/historial/**", "/api/equipos/**", "/api/intervenciones/**")
                         .authenticated()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        // Aquí podrías agregar las rutas del taller si las tienes bajo /api/historial o
-                        // similar
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
