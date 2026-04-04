@@ -24,12 +24,15 @@ public class EmailService {
 
     // MÉTODO CORREGIDO: Crea el cliente manualmente para evitar el error Null
     private TransactionalEmailsApi getApi() {
-        // Creamos un cliente nuevo manualmente, sin usar 'Configuration'
+        // 1. CREAMOS un cliente nuevo manual (esto evita que sea 'null')
         ApiClient client = new ApiClient();
+
+        // 2. Configuramos la llave directamente en ese cliente
         ApiKeyAuth apiKeyAuth = (ApiKeyAuth) client.getAuthentication("api-key");
         apiKeyAuth.setApiKey(brevoApiKey);
 
-        // IMPORTANTE: Le pasamos el 'client' al constructor
+        // 3. ¡VITAL!: Le pasamos el 'client' a la API.
+        // Si no le pasas 'client', la API no sabe cuál es tu llave.
         return new TransactionalEmailsApi(client);
     }
 
