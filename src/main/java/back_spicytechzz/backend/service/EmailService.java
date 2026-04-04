@@ -24,10 +24,13 @@ public class EmailService {
 
     // MÉTODO CORREGIDO: Crea el cliente manualmente para evitar el error Null
     private TransactionalEmailsApi getApi() {
+        // Creamos un cliente nuevo manualmente, sin usar 'Configuration'
         ApiClient client = new ApiClient();
         ApiKeyAuth apiKeyAuth = (ApiKeyAuth) client.getAuthentication("api-key");
         apiKeyAuth.setApiKey(brevoApiKey);
-        return new TransactionalEmailsApi(client); // Le pasamos el cliente configurado
+
+        // IMPORTANTE: Le pasamos el 'client' al constructor
+        return new TransactionalEmailsApi(client);
     }
 
     public void enviarCorreoConfirmacion(Pedido pedido, String emailDestino, String nombreDestino,
