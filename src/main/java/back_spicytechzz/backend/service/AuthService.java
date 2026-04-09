@@ -16,7 +16,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import java.util.UUID;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -26,72 +25,58 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthService {
 
-        private final UsuarioRepository usuarioRepository;
-        private final RolRepository rolRepository;
-        private final PasswordEncoder passwordEncoder;
-        private final JwtUtil jwtUtil;
-        private final AuthenticationManager authenticationManager;
-        private final UserDetailsService userDetailsService;
-        private final EmailService emailService;
+    private final UsuarioRepository usuarioRepository;
+    private final RolRepository rolRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final AuthenticationManager authenticationManager;
+    private final UserDetailsService userDetailsService;
 
-        public AuthResponse register(RegisterRequest request) {
-                if (usuarioRepository.existsByEmail(request.getEmail())) {
-                        throw new RuntimeException("El email ya está registrado");
-                }
-
-                Rol rolUser = rolRepository.findByNombre(NombreRol.ROLE_USER)
-                                .orElseThrow(() -> new RuntimeException("Rol USER no encontrado"));
-
-                Set<Rol> roles = new HashSet<>();
-                roles.add(rolUser);
-
-                Usuario usuario = new Usuario();
-                usuario.setNombre(request.getNombre());
-                usuario.setEmail(request.getEmail());
-                usuario.setPassword(passwordEncoder.encode(request.getPassword()));
-                usuario.setTelefono(request.getTelefono());
-                usuario.setRoles(roles);
-
-                usuarioRepository.save(usuario);
-
-                UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
-                String token = jwtUtil.generateToken(userDetails);
-
-                Set<String> rolesNombres = roles.stream()
-                                .map(r -> r.getNombre().name())
-                                .collect(Collectors.toSet());
-
-                return new AuthResponse(token, usuario.getId(), usuario.getNombre(), usuario.getEmail(), rolesNombres);
+    public AuthResponse register(RegisterRequest request) {
+        if (usuarioRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("El email ya está registrado");
         }
 
-        public AuthResponse login(LoginRequest request) {
-                authenticationManager.authenticate(
-                                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+        Rol rolUser = rolRepository.findByNombre(NombreRol.ROLE_USER)
+                .orElseThrow(() -> new RuntimeException("Rol USER no encontrado"));
 
-                Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
-                                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Set<Rol> roles = new HashSet<>();
+        roles.add(rolUser);
 
-                UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
-                String token = jwtUtil.generateToken(userDetails);
+        Usuario usuario = new Usuario();
+        usuario.setNombre(request.getNombre());
+        usuario.setEmail(request.getEmail());
+        usuario.setPassword(passwordEncoder.encode(request.getPassword()));
+        usuario.setTelefono(request.getTelefono());
+        usuario.setRoles(roles);
 
-                Set<String> roles = usuario.getRoles().stream()
-                                .map(r -> r.getNombre().name())
-                                .collect(Collectors.toSet());
+        usuarioRepository.save(usuario);
 
-                return new AuthResponse(token, usuario.getId(), usuario.getNombre(), usuario.getEmail(), roles);
-        }
+        UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
+        String token = jwtUtil.generateToken(userDetails);
 
-        public void recuperarPassword(String email) {
-                Usuario usuario = usuarioRepository.findByEmail(email)
-                                .orElseThrow(() -> new RuntimeException(
-                                                "No existe un usuario registrado con este correo."));
+        Set<String> rolesNombres = roles.stream()
+                .map(r -> r.getNombre().name())
+                .collect(Collectors.toSet());
 
-                String nuevaPassword = UUID.randomUUID().toString().substring(0, 8);
+        return new AuthResponse(token, usuario.getId(), usuario.getNombre(), usuario.getEmail(), rolesNombres);
+    }
 
-                usuario.setPassword(passwordEncoder.encode(nuevaPassword));
-                usuarioRepository.save(usuario);
+    public AuthResponse login(LoginRequest request) {
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+        );
 
-                // Al corregir EmailService, esta línea dejará de estar en rojo
-                emailService.enviarCorreoRecuperacion(email, nuevaPassword);
-        }
+        Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
+        String token = jwtUtil.generateToken(userDetails);
+
+        Set<String> roles = usuario.getRoles().stream()
+                .map(r -> r.getNombre().name())
+                .collect(Collectors.toSet());
+
+        return new AuthResponse(token, usuario.getId(), usuario.getNombre(), usuario.getEmail(), roles);
+    }
 }
