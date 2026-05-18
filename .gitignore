@@ -1,5 +1,11 @@
 HELP.md
 target/
+
+### Secretos (nunca subir al repo) ###
+.env
+
+### Archivos subidos por usuarios ###
+uploads/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
