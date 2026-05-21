@@ -19,6 +19,8 @@ public class PedidoRequest {
     private String deptoOficina;
     private String infoAdicional;
 
+    private String codigoCupon;
+
     @Data
     public static class ItemCompra {
         private Long productoId;

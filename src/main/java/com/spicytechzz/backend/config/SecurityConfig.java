@@ -48,6 +48,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/resenas/**").permitAll()
                 .requestMatchers("/api/pedidos/confirmar").permitAll()
                 .requestMatchers("/api/pedidos/publico/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/cupones/validar").permitAll()
+                .requestMatchers("/api/devoluciones/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/equipos/codigo/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/pc-custom").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contacto").permitAll()

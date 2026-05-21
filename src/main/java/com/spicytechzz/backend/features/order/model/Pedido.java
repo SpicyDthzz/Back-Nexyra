@@ -54,6 +54,9 @@ public class Pedido {
     @Column(name = "numero_pedido")
     private Long numeroPedido;
 
+    @Column(name = "codigo_cupon")
+    private String codigoCupon;
+
     @PrePersist
     protected void onCreate() {
         this.fechaPedido = LocalDateTime.now();

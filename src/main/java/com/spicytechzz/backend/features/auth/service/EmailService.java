@@ -165,6 +165,109 @@ public class EmailService {
         enviarEmail(para, "¡" + nombreProducto + " volvió al stock! — SpicyTechzz", html);
     }
 
+    public void enviarCambioEstadoPedido(String para, String nombre, Long numeroPedido, String estado) {
+        record Cfg(String asunto, String color, String titulo, String mensaje) {}
+        Cfg cfg = switch (estado) {
+            case "CONFIRMADO" -> new Cfg("✅ Pedido confirmado",  "#22c55e",
+                    "¡Tu pedido fue confirmado!",
+                    "Estamos preparando todo para enviártelo pronto. Te notificaremos cuando esté en camino.");
+            case "EN_PROCESO" -> new Cfg("🔧 Pedido en preparación", "#f59e0b",
+                    "Tu pedido está en preparación",
+                    "Nuestro equipo está armando tu pedido con cuidado.");
+            case "ENVIADO"    -> new Cfg("📦 Pedido enviado", "#3b82f6",
+                    "¡Tu pedido está en camino!",
+                    "Tu pedido ya fue despachado y pronto llegará a tu dirección.");
+            case "ENTREGADO"  -> new Cfg("🎉 Pedido entregado", "#a855f7",
+                    "¡Pedido entregado!",
+                    "Esperamos que disfrutes tu compra. Si tienes alguna consulta, contáctanos.");
+            default           -> new Cfg("Actualización de pedido", "#a855f7",
+                    "Actualización de tu pedido",
+                    "El estado de tu pedido ha sido actualizado.");
+        };
+        String html = """
+            <html><body style='background:#0c0c0e;font-family:sans-serif;color:#fff;padding:20px'>
+            <div style='max-width:600px;margin:0 auto;background:#161618;border:1px solid #2d2d2d;border-radius:12px;overflow:hidden'>
+              <div style='background:#1a1a1c;padding:30px;text-align:center;border-bottom:2px solid %s'>
+                <h1 style='margin:0;font-size:28px'>Spicy<span style='color:#a855f7'>Techzz</span></h1>
+              </div>
+              <div style='padding:30px'>
+                <h2 style='margin-top:0'>%s</h2>
+                <p style='color:#94a3b8'>Hola <strong>%s</strong>, tu pedido <strong style='color:#a855f7'>#%d</strong> ha sido actualizado.</p>
+                <div style='background:#0c0c0e;border-left:3px solid %s;border-radius:6px;padding:20px;margin:20px 0'>
+                  <p style='margin:0;color:#e2e8f0;line-height:1.7'>%s</p>
+                </div>
+                <p style='color:#94a3b8'>Puedes revisar el estado completo en <strong>Mis Pedidos</strong>.</p>
+                <p style='font-size:11px;color:#64748b;margin-top:30px'>SpicyTechzz — Soporte técnico especializado | Santiago, Chile</p>
+              </div>
+            </div>
+            </body></html>""".formatted(cfg.color(), cfg.titulo(), nombre, numeroPedido, cfg.color(), cfg.mensaje());
+        enviarEmail(para, cfg.asunto() + " #" + numeroPedido + " — SpicyTechzz", html);
+    }
+
+    public void enviarNuevaIntervencion(String para, String nombre, String marcaModelo,
+                                         String problema, String tecnico, BigDecimal precio) {
+        String tecnicoFinal = (tecnico != null && !tecnico.isBlank()) ? tecnico : "Equipo SpicyTechzz";
+        String html = """
+            <html><body style='background:#0c0c0e;font-family:sans-serif;color:#fff;padding:20px'>
+            <div style='max-width:600px;margin:0 auto;background:#161618;border:1px solid #2d2d2d;border-radius:12px;overflow:hidden'>
+              <div style='background:#1a1a1c;padding:30px;text-align:center;border-bottom:2px solid #a855f7'>
+                <h1 style='margin:0;font-size:28px'>Spicy<span style='color:#a855f7'>Techzz</span></h1>
+              </div>
+              <div style='padding:30px'>
+                <h2 style='margin-top:0'>🔧 Nueva intervención en tu equipo</h2>
+                <p style='color:#94a3b8'>Hola <strong>%s</strong>, se registró una intervención técnica en tu equipo <strong>%s</strong>.</p>
+                <div style='background:#0c0c0e;border:1px solid #2d2d2d;border-radius:8px;padding:16px;margin:20px 0'>
+                  <p style='margin:0 0 4px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.06em'>PROBLEMA REPORTADO</p>
+                  <p style='margin:0 0 14px;color:#e2e8f0'>%s</p>
+                  <p style='margin:0 0 4px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.06em'>TÉCNICO RESPONSABLE</p>
+                  <p style='margin:0 0 14px;color:#e2e8f0'>%s</p>
+                  <p style='margin:0 0 4px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.06em'>COSTO</p>
+                  <p style='margin:0;font-size:1.3rem;font-weight:bold;color:#a855f7'>%s</p>
+                </div>
+                <p style='color:#94a3b8'>Puedes ver el detalle completo en <strong>Mis Equipos</strong>.</p>
+                <p style='font-size:11px;color:#64748b;margin-top:30px'>SpicyTechzz — Soporte técnico especializado | Santiago, Chile</p>
+              </div>
+            </div>
+            </body></html>""".formatted(nombre, marcaModelo, problema, tecnicoFinal, formatCLP(precio));
+        enviarEmail(para, "🔧 Nueva intervención en tu " + marcaModelo + " — SpicyTechzz", html);
+    }
+
+    public void enviarCambioEstadoEquipo(String para, String nombre, String marcaModelo, String estado) {
+        record Cfg(String emoji, String color, String label, String mensaje) {}
+        Cfg cfg = switch (estado) {
+            case "EN_DIAGNOSTICO" -> new Cfg("🔍", "#f59e0b", "En diagnóstico",
+                    "Tu equipo está siendo diagnosticado. Te informaremos pronto sobre los hallazgos.");
+            case "EN_REPARACION"  -> new Cfg("🔧", "#3b82f6", "En reparación",
+                    "Tu equipo está siendo reparado por nuestros técnicos.");
+            case "LISTO"          -> new Cfg("✅", "#22c55e", "Listo para retirar",
+                    "¡Tu equipo ya está listo! Puedes pasar a buscarlo por el taller.");
+            case "ENTREGADO"      -> new Cfg("🎉", "#a855f7", "Entregado",
+                    "Tu equipo fue entregado. Esperamos que todo esté en perfecto orden.");
+            default               -> new Cfg("📋", "#a855f7", estado,
+                    "El estado de tu equipo en el taller ha sido actualizado.");
+        };
+        String html = """
+            <html><body style='background:#0c0c0e;font-family:sans-serif;color:#fff;padding:20px'>
+            <div style='max-width:600px;margin:0 auto;background:#161618;border:1px solid #2d2d2d;border-radius:12px;overflow:hidden'>
+              <div style='background:#1a1a1c;padding:30px;text-align:center;border-bottom:2px solid %s'>
+                <h1 style='margin:0;font-size:28px'>Spicy<span style='color:#a855f7'>Techzz</span></h1>
+              </div>
+              <div style='padding:30px'>
+                <h2 style='margin-top:0'>%s Actualización de tu equipo</h2>
+                <p style='color:#94a3b8'>Hola <strong>%s</strong>, hay una novedad sobre tu <strong>%s</strong>:</p>
+                <div style='background:#0c0c0e;border-left:3px solid %s;border-radius:6px;padding:20px;margin:20px 0'>
+                  <p style='margin:0 0 6px;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.06em'>ESTADO ACTUAL</p>
+                  <p style='margin:0 0 10px;font-size:1.1rem;font-weight:700;color:#fff'>%s</p>
+                  <p style='margin:0;color:#94a3b8;line-height:1.6'>%s</p>
+                </div>
+                <p style='color:#94a3b8'>Puedes ver el historial completo en <strong>Mis Equipos</strong>.</p>
+                <p style='font-size:11px;color:#64748b;margin-top:30px'>SpicyTechzz — Soporte técnico especializado | Santiago, Chile</p>
+              </div>
+            </div>
+            </body></html>""".formatted(cfg.color(), cfg.emoji(), nombre, marcaModelo, cfg.color(), cfg.label(), cfg.mensaje());
+        enviarEmail(para, cfg.emoji() + " Tu " + marcaModelo + ": " + cfg.label() + " — SpicyTechzz", html);
+    }
+
     public void enviarCancelacionPedido(String para, String nombreCliente, Long pedidoId) {
         String html = """
             <html><body style='background:#0c0c0e;font-family:sans-serif;color:#fff;padding:20px'>

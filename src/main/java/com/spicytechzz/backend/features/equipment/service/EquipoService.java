@@ -2,6 +2,7 @@ package com.spicytechzz.backend.features.equipment.service;
 
 import com.spicytechzz.backend.features.auth.model.Usuario;
 import com.spicytechzz.backend.features.auth.repository.UsuarioRepository;
+import com.spicytechzz.backend.features.auth.service.EmailService;
 import com.spicytechzz.backend.features.equipment.dto.EquipoRequest;
 import com.spicytechzz.backend.features.equipment.dto.EquipoResponse;
 import com.spicytechzz.backend.features.equipment.dto.IntervencionRequest;
@@ -27,6 +28,7 @@ public class EquipoService {
     private final EquipoRepository equipoRepository;
     private final IntervencionRepository intervencionRepository;
     private final UsuarioRepository usuarioRepository;
+    private final EmailService emailService;
 
     public List<EquipoResponse> getAll() {
         return equipoRepository.findAll().stream()
@@ -76,7 +78,23 @@ public class EquipoService {
         } catch (IllegalArgumentException e) {
             throw new ApiException("Estado inválido: " + estado);
         }
-        return EquipoResponse.fromEquipo(equipoRepository.save(equipo));
+        EquipoResponse response = EquipoResponse.fromEquipo(equipoRepository.save(equipo));
+        if (!estado.equals("RECIBIDO")) {
+            try {
+                String emailCliente = equipo.getUsuario() != null
+                        ? equipo.getUsuario().getEmail() : equipo.getClienteEmailManual();
+                String nombreCliente = equipo.getUsuario() != null
+                        ? equipo.getUsuario().getNombre() : equipo.getClienteNombreManual();
+                String marcaModelo = ((equipo.getMarca() != null ? equipo.getMarca() : "")
+                        + " " + (equipo.getModelo() != null ? equipo.getModelo() : "")).trim();
+                if (emailCliente != null && !emailCliente.isBlank()) {
+                    emailService.enviarCambioEstadoEquipo(emailCliente, nombreCliente, marcaModelo, estado);
+                }
+            } catch (Exception e) {
+                System.err.println("Error enviando email de estado de equipo: " + e.getMessage());
+            }
+        }
+        return response;
     }
 
     @Transactional
@@ -100,7 +118,23 @@ public class EquipoService {
         Intervencion intervencion = new Intervencion();
         intervencion.setEquipo(equipo);
         mapRequestToIntervencion(request, intervencion);
-        return IntervencionResponse.from(intervencionRepository.save(intervencion));
+        IntervencionResponse response = IntervencionResponse.from(intervencionRepository.save(intervencion));
+        try {
+            String emailCliente = equipo.getUsuario() != null
+                    ? equipo.getUsuario().getEmail() : equipo.getClienteEmailManual();
+            String nombreCliente = equipo.getUsuario() != null
+                    ? equipo.getUsuario().getNombre() : equipo.getClienteNombreManual();
+            String marcaModelo = ((equipo.getMarca() != null ? equipo.getMarca() : "")
+                    + " " + (equipo.getModelo() != null ? equipo.getModelo() : "")).trim();
+            if (emailCliente != null && !emailCliente.isBlank()) {
+                emailService.enviarNuevaIntervencion(emailCliente, nombreCliente, marcaModelo,
+                        intervencion.getProblemaReportado(), intervencion.getTecnicoResponsable(),
+                        intervencion.getPrecio());
+            }
+        } catch (Exception e) {
+            System.err.println("Error enviando email de intervención: " + e.getMessage());
+        }
+        return response;
     }
 
     @Transactional

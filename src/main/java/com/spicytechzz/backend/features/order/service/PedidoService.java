@@ -5,6 +5,7 @@ import com.spicytechzz.backend.features.auth.repository.UsuarioRepository;
 import com.spicytechzz.backend.features.auth.service.EmailService;
 import com.spicytechzz.backend.features.cart.model.CarritoItem;
 import com.spicytechzz.backend.features.cart.repository.CarritoItemRepository;
+import com.spicytechzz.backend.features.coupon.service.CuponService;
 import com.spicytechzz.backend.features.order.dto.PedidoRequest;
 import com.spicytechzz.backend.features.order.dto.PedidoResponse;
 import com.spicytechzz.backend.features.order.model.Pedido;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
@@ -37,6 +39,7 @@ public class PedidoService {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
+    private final CuponService cuponService;
 
     @Transactional
     public PedidoResponse confirmarPedido(PedidoRequest request, String emailUsuario) {
@@ -83,7 +86,21 @@ public class PedidoService {
             }
         }
 
-        pedido.setTotal(total);
+        // Aplicar cupón si viene en el request
+        BigDecimal totalFinal = total;
+        if (request != null && request.getCodigoCupon() != null && !request.getCodigoCupon().isBlank()) {
+            var cuponOpt = cuponService.buscarValido(request.getCodigoCupon());
+            if (cuponOpt.isPresent()) {
+                var cupon = cuponOpt.get();
+                BigDecimal descuento = totalFinal
+                    .multiply(new BigDecimal(cupon.getDescuentoPorcentaje()))
+                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+                totalFinal = totalFinal.subtract(descuento);
+                pedido.setCodigoCupon(cupon.getCodigo());
+            }
+        }
+
+        pedido.setTotal(totalFinal);
         pedido.setItems(pedidoItems);
         Pedido pedidoGuardado = pedidoRepository.save(pedido);
 
@@ -114,16 +131,19 @@ public class PedidoService {
         pedido.setEstado(nuevoEstado);
         pedidoRepository.save(pedido);
 
-        if (nuevoEstado == EstadoPedido.CANCELADO) {
-            String emailCliente = pedido.getUsuario() != null
-                ? pedido.getUsuario().getEmail()
-                : pedido.getCorreoInvitado();
-            String nombreCliente = pedido.getUsuario() != null
-                ? pedido.getUsuario().getNombre()
-                : pedido.getNombreInvitado();
-            if (emailCliente != null) {
-                Long numDisplay = pedido.getNumeroPedido() != null ? pedido.getNumeroPedido() : pedido.getId();
+        String emailCliente = pedido.getUsuario() != null
+            ? pedido.getUsuario().getEmail()
+            : pedido.getCorreoInvitado();
+        String nombreCliente = pedido.getUsuario() != null
+            ? pedido.getUsuario().getNombre()
+            : pedido.getNombreInvitado();
+        if (emailCliente != null) {
+            Long numDisplay = pedido.getNumeroPedido() != null ? pedido.getNumeroPedido() : pedido.getId();
+            if (nuevoEstado == EstadoPedido.CANCELADO) {
                 emailService.enviarCancelacionPedido(emailCliente, nombreCliente, numDisplay);
+            } else if (nuevoEstado == EstadoPedido.CONFIRMADO || nuevoEstado == EstadoPedido.EN_PROCESO
+                    || nuevoEstado == EstadoPedido.ENVIADO || nuevoEstado == EstadoPedido.ENTREGADO) {
+                emailService.enviarCambioEstadoPedido(emailCliente, nombreCliente, numDisplay, nuevoEstado.name());
             }
         }
 
