@@ -116,6 +116,19 @@
 			<type>pom</type>
 		</dependency>
 
+		<!-- ─── Swagger / OpenAPI ─── -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>2.6.0</version>
+		</dependency>
+
+		<!-- ─── Flyway (opcional, habilitado solo cuando se configure) ─── -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+
 		<!-- ─── Test ─── -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
